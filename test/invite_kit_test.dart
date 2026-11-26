@@ -16,6 +16,17 @@ class _Invite implements InviteFacts {
   _Invite({this.targetUserId = '', this.expiresAt, this.consumedAt, this.flag = false});
 }
 
+class _GroupQr extends _Invite implements InviteUses {
+  @override
+  final int maxUses;
+  @override
+  final int useCount;
+  @override
+  final List<String> usedBy;
+
+  _GroupQr({required this.maxUses, this.useCount = 0, this.usedBy = const [], super.expiresAt});
+}
+
 final _now = DateTime(2026, 11, 26, 12);
 final _later = _now.add(const Duration(hours: 1));
 final _earlier = _now.subtract(const Duration(hours: 1));
@@ -125,5 +136,31 @@ void main() {
     );
     expect(find.bySemanticsLabel('code'), findsOneWidget);
     expect(tester.getSize(find.byType(InviteQr)), const Size(144, 144));
+  });
+
+  group('multi-use invite (a group QR)', () {
+    InviteAcceptBlock join(_Invite invite, {String me = 'b'}) => groupInviteAcceptBlock(
+      invite: invite,
+      currentUserId: me,
+      groupResolved: true,
+      alreadyMember: false,
+      now: _now,
+    );
+
+    test('accepts while places are left, once per person; full when all are taken', () {
+      expect(join(_GroupQr(maxUses: 3, useCount: 2, usedBy: ['x', 'y'], expiresAt: _later)), InviteAcceptBlock.none);
+      expect(join(_GroupQr(maxUses: 3, useCount: 2, usedBy: ['x', 'b'], expiresAt: _later)), InviteAcceptBlock.consumed);
+      expect(join(_GroupQr(maxUses: 2, useCount: 2, usedBy: ['x', 'y'], expiresAt: _later)), InviteAcceptBlock.full);
+      expect(join(_GroupQr(maxUses: 5, expiresAt: _earlier)), InviteAcceptBlock.expired);
+    });
+
+    test('usable until full or expired; never reused as a share link', () {
+      final open = _GroupQr(maxUses: 3, useCount: 1, expiresAt: _later);
+      expect(open.usableAt(_now), isTrue);
+      expect(open.usesLeft, 2);
+      expect(_GroupQr(maxUses: 3, useCount: 3, expiresAt: _later).usableAt(_now), isFalse);
+      expect(reusableInvite<_Invite>([open], now: _now), isNull);
+      expect(_GroupQr(maxUses: 0, expiresAt: _later).multiUse, isFalse);
+    });
   });
 }

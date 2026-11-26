@@ -13,8 +13,11 @@ enum InviteAcceptBlock {
   missing,
   expired,
 
-  /// Single-use: accepted once, by anyone.
+  /// Single-use: accepted once, by anyone. Multi-use: accepted by you before.
   consumed,
+
+  /// Multi-use: every place is taken.
+  full,
 
   /// Addressed to someone else. An empty `targetUserId` is an open link.
   notTargeted,
@@ -63,6 +66,12 @@ InviteAcceptBlock groupInviteAcceptBlock({
   if (invite == null) return InviteAcceptBlock.missing;
   if (invite.expiredAt(now)) return InviteAcceptBlock.expired;
   if (invite.consumed) return InviteAcceptBlock.consumed;
+  //* A multi-use invite (a group QR): nobody twice, and not past its places.
+  final uses = invite is InviteUses ? invite as InviteUses : null;
+  if (uses != null && uses.multiUse) {
+    if (currentUserId != null && uses.usedBy.contains(currentUserId)) return InviteAcceptBlock.consumed;
+    if (uses.full) return InviteAcceptBlock.full;
+  }
   //* As in the chat ladder: a targeted invite is for its target only.
   if (!inviteTargets(invite.targetUserId, currentUserId)) return InviteAcceptBlock.notTargeted;
   if (!groupResolved) return InviteAcceptBlock.groupUnresolved;

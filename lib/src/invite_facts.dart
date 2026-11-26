@@ -10,8 +10,34 @@ abstract interface class InviteFacts {
   /// How long the link is valid. Null: no end.
   DateTime? get expiresAt;
 
-  /// When it was accepted. Null: not yet. Invites are single-use.
+  /// When it was accepted. Null: not yet. A single-use invite is done once
+  /// accepted; a multi-use one ([InviteUses]) never sets it.
   DateTime? get consumedAt;
+}
+
+/// An invite more than one person may accept (a group QR shown in a room):
+/// up to [maxUses] people, counted as they join. An app's invite model
+/// implements this next to [InviteFacts] when it has the fields; a
+/// [maxUses] of 0 is a single-use invite.
+abstract interface class InviteUses {
+  /// How many people may accept; 0 means single-use.
+  int get maxUses;
+
+  /// How many accepted so far.
+  int get useCount;
+
+  /// Who accepted, so nobody counts twice.
+  List<String> get usedBy;
+}
+
+/// Derived facts of a multi-use invite.
+extension InviteUsesState on InviteUses {
+  bool get multiUse => maxUses > 0;
+
+  /// Every place taken.
+  bool get full => multiUse && useCount >= maxUses;
+
+  int get usesLeft => multiUse ? (maxUses - useCount).clamp(0, maxUses) : 0;
 }
 
 /// Derived facts, at [now] (the clock by default).
@@ -20,6 +46,10 @@ extension InviteFactsState on InviteFacts {
 
   bool get consumed => consumedAt != null;
 
-  /// Not accepted yet and not expired.
-  bool usableAt([DateTime? now]) => !consumed && !expiredAt(now);
+  /// Not accepted yet (a multi-use invite: a place left) and not expired.
+  bool usableAt([DateTime? now]) {
+    final uses = this is InviteUses ? this as InviteUses : null;
+    final done = uses != null && uses.multiUse ? uses.full : consumed;
+    return !done && !expiredAt(now);
+  }
 }

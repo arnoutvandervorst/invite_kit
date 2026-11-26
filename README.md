@@ -2,10 +2,13 @@
 
 The client side of chat and group invites, kept in one place so a fix lands
 once: building and reading invite links, the accept rules, inviting a
-contact by phone number, a QR code and a QR scanner. The kit never touches the database; each app keeps its models,
+contact by phone number, a QR code and a QR scanner.
+
+See [CHANGELOG.md](CHANGELOG.md); versions are git tags with a GitHub release. The kit never touches the database; each app keeps its models,
 its accept and create states, its pages and its texts.
 
 - `InviteFacts` (`lib/src/invite_facts.dart`): what the rules need from an invite. The app's invite models implement it.
+- `InviteUses` (`invite_facts.dart`): an invite more than one person may accept (a group QR), with `maxUses`, `useCount` and `usedBy`; implement it next to `InviteFacts` when the model has those fields.
 - Accept rules (`invite_accept_rules.dart`): `InviteAcceptBlock`, `chatInviteAcceptBlock`, `groupInviteAcceptBlock`, `isPendingInviteFor`. Pure; the order of the gates decides what the accept page says.
 - `reusableInvite` (`invite_reuse.dart`): the open link a sharer may hand out again instead of writing a new one.
 - `InviteLinks` (`invite_links.dart`): short, connect, chat and group links with the paths an app shipped with; `target` reads a scanned QR, `inviteCode` a typed or pasted code.
@@ -20,7 +23,7 @@ dependencies:
   invite_kit:
     git:
       url: https://github.com/<owner>/invite_kit.git
-      ref: v0.1.0
+      ref: v0.2.0
 ```
 
 A fix here reaches an app when that app raises `ref`.

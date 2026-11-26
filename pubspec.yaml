@@ -1,6 +1,6 @@
 name: invite_kit
 description: Invite links, accept rules, contact and phone number handling, a QR code and a QR scanner for a Flutter app with chat and group invites.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 
 environment:

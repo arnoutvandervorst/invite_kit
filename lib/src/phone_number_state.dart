@@ -25,7 +25,6 @@ class PhoneNumberState {
   late final Computed<String?> rfc3966;
   late final Computed<String?> dialCode;
   late final Computed<CountryCode?> countryCode;
-  late final Computed<String?> nationalPhoneNumber;
   late final Computed<bool> isPhoneNumberMatch;
 
   /// The signed-in viewer's own number in E.164, or null (signed out, none).
@@ -117,20 +116,21 @@ class PhoneNumberState {
     countryCode = computed(() {
       final regionCodeValue = regionCode.value;
       if (regionCodeValue == null) return null;
-      return CountryCode.fromCountryCode(regionCodeValue);
+      //* Null for a region the list does not know (a locale such as es-419).
+      return CountryCode.tryFromCountryCode(regionCodeValue);
     }, options: ComputedOptions(name: 'PhoneNumberState.countryCode'));
-
-    nationalPhoneNumber = computed(() {
-      final number = phoneNumber.value;
-      return number != null ? phoneNumberUtil.format(number, PhoneNumberFormat.national) : null;
-    }, options: ComputedOptions(name: 'PhoneNumberState.nationalPhoneNumber'));
 
     isPhoneNumberMatch = computed(() {
       final number = phoneNumber.value;
       final comparison = comparisonPhoneNumber.value;
       if (number == null || comparison == null) return false;
-      final parsedComparison = phoneNumberUtil.parse(comparison, regionCode.value);
-      return phoneNumberUtil.isNumberMatch(number, parsedComparison) == MatchType.exactMatch;
+      try {
+        final parsedComparison = phoneNumberUtil.parse(comparison, regionCode.value);
+        return phoneNumberUtil.isNumberMatch(number, parsedComparison) == MatchType.exactMatch;
+      } catch (_) {
+        //* A comparison that does not parse (a national number without a region) matches nothing.
+        return false;
+      }
     }, options: ComputedOptions(name: 'PhoneNumberState.isPhoneNumberMatch'));
   }
 
@@ -146,7 +146,6 @@ class PhoneNumberState {
     isPhoneNumberMatch.dispose();
     isValid.dispose();
     national.dispose();
-    nationalPhoneNumber.dispose();
     phoneNumber.dispose();
     regionCode.dispose();
     rfc3966.dispose();

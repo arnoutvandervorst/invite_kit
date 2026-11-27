@@ -23,7 +23,7 @@ dependencies:
   invite_kit:
     git:
       url: https://github.com/<owner>/invite_kit.git
-      ref: v0.2.0
+      ref: v0.3.0
 ```
 
 A fix here reaches an app when that app raises `ref`.

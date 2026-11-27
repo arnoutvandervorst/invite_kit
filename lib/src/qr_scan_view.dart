@@ -35,6 +35,9 @@ class _QrScanViewState<T extends Object> extends State<QrScanView<T>> {
   //* Once: the camera reports the same code on frame after frame.
   bool _done = false;
 
+  //* The foreign code last reported: the camera sees it on frame after frame.
+  String? _foreign;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -51,7 +54,11 @@ class _QrScanViewState<T extends Object> extends State<QrScanView<T>> {
         return;
       }
     }
-    if (capture.barcodes.isNotEmpty) widget.onForeign?.call();
+    if (capture.barcodes.isEmpty) return;
+    final seen = capture.barcodes.map((barcode) => barcode.rawValue ?? '').join('\n');
+    if (seen == _foreign) return;
+    _foreign = seen;
+    widget.onForeign?.call();
   }
 
   @override

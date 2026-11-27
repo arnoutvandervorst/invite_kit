@@ -83,7 +83,8 @@ class InviteLinks {
     if (path == shortPath && _code.hasMatch(value)) return ShortInviteTarget(value);
     if (path == connectPath) {
       final code = normalizeConnectCode(value);
-      if (code.isNotEmpty) return ConnectTarget(code);
+      //* Letters and digits only: a scanned value must not reach a lookup as a path.
+      if (_code.hasMatch(code)) return ConnectTarget(code);
     }
     return null;
   }
